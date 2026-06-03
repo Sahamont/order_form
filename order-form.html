@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fit To A Tee · Order Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  /* ─────────────────────────────────────────────────────────
+     DESIGN TOKENS  —  matched to Press Setup Doc
+     ───────────────────────────────────────────────────────── */
+  :root{
+    --bg:#0a0d12;
+    --panel:#11161e;
+    --panel-2:#161c26;
+    --card:#1a212c;
+    --border:#222a36;
+    --border-2:#2a3340;
+    --text:#e6ecf3;
+    --muted:#7c8794;
+    --muted-2:#566270;
+    --flash:#3a6df0;            /* royal blue accent */
+    --flash-strong:#5784ff;
+    --flash-dim:rgba(58,109,240,0.15);
+    --flash-10:rgba(58,109,240,0.10);
+    --flash-20:rgba(58,109,240,0.20);
+    --flash-30:rgba(58,109,240,0.30);
+    --flash-40:rgba(58,109,240,0.40);
+    --flash-50:rgba(58,109,240,0.50);
+    --flash-70:rgba(58,109,240,0.70);
+    --success:#34c98a;
+    --warn:#e2a93b;
+    --danger:#e25c5c;
+    --radius:6px;
+    --radius-lg:10px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+
+  /* Subtle grid texture in background */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      linear-gradient(rgba(58,109,240,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(58,109,240,0.04) 1px, transparent 1px);
+    background-size:48px 48px;
+    mask-image:radial-gradient(ellipse at top, rgba(0,0,0,0.6), transparent 70%);
+  }
+
+  /* ─── Typography ─── */
+  h1,h2,h3,h4,.display{font-family:'Bebas Neue',sans-serif;letter-spacing:.08em;font-weight:400;margin:0;}
+  .display-xl{font-size:3.2rem;letter-spacing:.06em;line-height:1;}
+  .display-lg{font-size:2.2rem;letter-spacing:.08em;line-height:1.05;}
+  .display-md{font-size:1.6rem;letter-spacing:.1em;}
+  .display-sm{font-size:1.25rem;letter-spacing:.12em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .section-label{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.14em;margin-bottom:10px;font-weight:600;}
+  .section-label .num{color:var(--flash);margin-right:6px;}
+
+  /* ─── Layout ─── */
+  .app{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:24px 20px 80px;}
+  .hidden{display:none !important;}
+
+  /* ─── Header ─── */
+  .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand-mark{width:42px;height:42px;background:linear-gradient(135deg,var(--flash) 0%,var(--flash-strong) 100%);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1.4rem;color:#fff;letter-spacing:.04em;box-shadow:0 4px 12px rgba(58,109,240,0.25);}
+  .brand-name{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--text);letter-spacing:.12em;line-height:1;}
+  .brand-sub{font-family:'IBM Plex Mono',monospace;font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.18em;margin-top:3px;}
+  .user-menu{display:flex;align-items:center;gap:10px;}
+  .user-pill{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel);border:1px solid var(--border);border-radius:99px;font-size:0.75rem;color:var(--muted);}
+  .user-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 8px var(--success);}
+
+  /* ─── Cards ─── */
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+  .card-tight{padding:14px;}
+  .card-accent{border-color:var(--flash-30);background:linear-gradient(180deg, var(--flash-10) 0%, var(--panel) 100%);}
+
+  /* ─── Promo banner ─── */
+  .promo-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;background:linear-gradient(90deg, var(--flash-20) 0%, var(--flash-10) 60%, transparent 100%);border:1px solid var(--flash-30);border-radius:var(--radius-lg);margin-bottom:18px;position:relative;overflow:hidden;}
+  .promo-banner::before{content:"";position:absolute;top:-20px;right:-20px;width:160px;height:160px;background:radial-gradient(circle, var(--flash-30) 0%, transparent 70%);pointer-events:none;}
+  .promo-text{position:relative;}
+  .promo-tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:0.65rem;color:var(--flash-strong);background:rgba(58,109,240,0.12);padding:3px 8px;border-radius:3px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px;}
+  .promo-headline{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.08em;color:var(--text);}
+  .promo-code-chip{position:relative;font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:.14em;color:var(--flash-strong);background:rgba(58,109,240,0.08);border:1px dashed var(--flash-50);padding:8px 14px;border-radius:4px;}
+
+  /* ─── Forms ─── */
+  label{display:block;font-family:'IBM Plex Mono',monospace;font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px;font-weight:600;}
+  input[type=text],input[type=email],input[type=password],input[type=number],input[type=tel],input[type=date],input[type=url],select,textarea{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:9px 11px;
+    border-radius:4px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.85rem;
+    transition:border-color .15s, background .15s, box-shadow .15s;
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--flash);box-shadow:0 0 0 3px var(--flash-20);background:var(--panel-2);}
+  textarea{resize:vertical;min-height:72px;font-family:'IBM Plex Mono',monospace;}
+  select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%237c8794' d='M0 0l5 6 5-6z'/></svg>");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;}
+
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  @media (max-width:680px){
+    .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}
+  }
+
+  /* ─── Buttons ─── */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:4px;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.12em;cursor:pointer;border:1px solid transparent;transition:all .15s;text-decoration:none;line-height:1;}
+  .btn-primary{background:var(--flash);color:#fff;border-color:var(--flash);box-shadow:0 2px 8px rgba(58,109,240,0.3);}
+  .btn-primary:hover{background:var(--flash-strong);border-color:var(--flash-strong);box-shadow:0 4px 14px rgba(58,109,240,0.4);transform:translateY(-1px);}
+  .btn-ghost{background:transparent;border:1px solid var(--border-2);color:var(--text);}
+  .btn-ghost:hover{border-color:var(--flash);color:var(--flash-strong);background:var(--flash-10);}
+  .btn-danger{background:transparent;color:var(--danger);border:1px solid rgba(226,92,92,0.3);}
+  .btn-danger:hover{background:rgba(226,92,92,0.1);border-color:var(--danger);}
+  .btn-sm{padding:6px 10px;font-size:0.8rem;}
+  .btn-block{width:100%;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
+
+  /* ─── Size grid ─── */
+  .size-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px;}
+  @media (max-width:680px){.size-grid{grid-template-columns:repeat(4,1fr);} }
+  .size-cell{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:8px 6px;text-align:center;transition:border-color .15s;}
+  .size-cell:focus-within{border-color:var(--flash);}
+  .size-cell .size-name{font-family:'IBM Plex Mono',monospace;font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px;font-weight:600;}
+  .size-cell input{width:100%;background:transparent;border:none;text-align:center;font-family:'Bebas Neue',sans-serif;font-size:1.25rem;color:var(--text);padding:2px 0;letter-spacing:.04em;}
+  .size-cell input:focus{box-shadow:none;background:transparent;}
+  .size-cell.has-qty{border-color:var(--flash-40);background:var(--flash-10);}
+  .size-cell.has-qty .size-name{color:var(--flash-strong);}
+
+  /* ─── Garment cards ─── */
+  .garment-card{background:var(--panel-2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;position:relative;}
+  .garment-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed var(--border-2);}
+  .garment-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:var(--flash);color:#fff;font-family:'Bebas Neue',sans-serif;font-size:0.95rem;border-radius:4px;letter-spacing:.04em;margin-right:10px;}
+  .garment-title{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.08em;}
+  .total-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:4px;margin-top:10px;}
+  .total-bar .label{font-family:'IBM Plex Mono',monospace;font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;}
+  .total-bar .value{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--flash);letter-spacing:.04em;line-height:1;}
+
+  /* ─── Print location subcards ─── */
+  .location-card{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:12px;margin-top:8px;position:relative;}
+  .location-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .location-badge{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:0.62rem;color:var(--flash-strong);background:var(--flash-10);padding:3px 8px;border-radius:3px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;}
+
+  /* ─── File uploader ─── */
+  .uploader{display:flex;align-items:center;gap:10px;padding:10px;background:var(--panel);border:1px dashed var(--border-2);border-radius:4px;cursor:pointer;transition:all .15s;}
+  .uploader:hover{border-color:var(--flash);background:var(--flash-10);}
+  .uploader.has-file{border-style:solid;border-color:var(--flash-40);background:var(--flash-10);}
+  .uploader input[type=file]{display:none;}
+  .uploader-icon{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--muted);width:30px;text-align:center;}
+  .uploader.has-file .uploader-icon{color:var(--flash-strong);}
+  .uploader-text{flex:1;font-family:'IBM Plex Mono',monospace;font-size:0.78rem;}
+  .uploader-text .name{color:var(--text);}
+  .uploader-text .hint{color:var(--muted);font-size:0.7rem;display:block;margin-top:2px;}
+
+  /* ─── Modals ─── */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(5,8,12,0.85);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+  .modal{background:var(--panel);border:1px solid var(--border-2);border-radius:var(--radius-lg);padding:24px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .modal-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.1em;}
+  .modal-close{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:1.4rem;padding:0;line-height:1;}
+  .modal-close:hover{color:var(--text);}
+
+  /* ─── Tabs ─── */
+  .tab-row{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:18px;}
+  .tab{padding:10px 16px;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.12em;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;}
+  .tab.active{color:var(--flash-strong);border-bottom-color:var(--flash);}
+  .tab:hover{color:var(--text);}
+
+  /* ─── Confirmation screen ─── */
+  .confirm-screen{text-align:center;padding:40px 20px;}
+  .confirm-icon{width:70px;height:70px;margin:0 auto 18px;background:var(--flash-10);border:2px solid var(--flash-40);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:var(--flash-strong);}
+  .confirm-title{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;letter-spacing:.06em;margin-bottom:8px;}
+  .confirm-sub{color:var(--muted);max-width:480px;margin:0 auto 24px;}
+
+  /* ─── Helpers ─── */
+  .stack{display:flex;flex-direction:column;gap:12px;}
+  .row{display:flex;align-items:center;gap:10px;}
+  .row-between{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .ml-auto{margin-left:auto;}
+  .text-muted{color:var(--muted);}
+  .text-small{font-size:0.8rem;}
+  .text-mini{font-size:0.7rem;}
+  .text-center{text-align:center;}
+  .mt-8{margin-top:8px;}.mt-12{margin-top:12px;}.mt-16{margin-top:16px;}.mt-24{margin-top:24px;}
+  .mb-8{margin-bottom:8px;}.mb-12{margin-bottom:12px;}.mb-16{margin-bottom:16px;}
+  .badge{display:inline-block;padding:2px 8px;font-size:0.65rem;font-family:'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;border-radius:3px;background:var(--flash-10);color:var(--flash-strong);border:1px solid var(--flash-30);}
+
+  /* ─── Toast / errors ─── */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--flash-40);border-radius:6px;padding:12px 18px;font-size:0.85rem;z-index:2000;box-shadow:0 8px 24px rgba(0,0,0,0.4);animation:slideUp .25s ease-out;}
+  .toast.error{border-color:rgba(226,92,92,0.5);}
+  .toast.success{border-color:rgba(52,201,138,0.5);}
+  @keyframes slideUp{from{transform:translate(-50%, 20px);opacity:0;}to{transform:translate(-50%, 0);opacity:1;}}
+
+  /* ─── Loader ─── */
+  .loader{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ─── Inline action icons ─── */
+  .icon-btn{background:transparent;border:none;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:0.85rem;transition:all .15s;}
+  .icon-btn:hover{color:var(--danger);background:rgba(226,92,92,0.08);}
+
+  /* ─── Empty state ─── */
+  .empty{padding:30px 20px;text-align:center;border:1px dashed var(--border-2);border-radius:var(--radius);color:var(--muted);}
+  .empty .display-sm{color:var(--muted-2);margin-bottom:6px;}
+
+</style>
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════════════════════════╗
+     ║  AUTH MODAL — sign up / log in                          ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+<div id="authModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">START YOUR ORDER</div>
+        <div class="text-mini text-muted mt-8">Quick sign-in to track your quote</div>
+      </div>
+    </div>
+
+    <div class="tab-row">
+      <div class="tab active" id="tab-login" onclick="switchAuthTab('login')">LOG IN</div>
+      <div class="tab" id="tab-signup" onclick="switchAuthTab('signup')">SIGN UP</div>
+    </div>
+
+    <!-- LOG IN -->
+    <div id="auth-login" class="stack">
+      <div>
+        <label>Email</label>
+        <input type="email" id="login_email" autocomplete="email" />
+      </div>
+      <div>
+        <label>Password</label>
+        <input type="password" id="login_password" autocomplete="current-password" />
+      </div>
+      <button class="btn btn-primary btn-block" id="login_btn" onclick="doLogin()">LOG IN</button>
+      <div class="text-mini text-muted text-center">New customer? Tap SIGN UP above.</div>
+    </div>
+
+    <!-- SIGN UP -->
+    <div id="auth-signup" class="stack hidden">
+      <div class="grid-2">
+        <div>
+          <label>Contact Name</label>
+          <input type="text" id="signup_contact" autocomplete="name" />
+        </div>
+        <div>
+          <label>Company (optional)</label>
+          <input type="text" id="signup_company" autocomplete="organization" />
+        </div>
+      </div>
+      <div>
+        <label>Email</label>
+        <input type="email" id="signup_email" autocomplete="email" />
+      </div>
+      <div>
+        <label>Phone</label>
+        <input type="tel" id="signup_phone" autocomplete="tel" />
+      </div>
+      <div>
+        <label>Password (min 6 chars)</label>
+        <input type="password" id="signup_password" autocomplete="new-password" />
+      </div>
+      <button class="btn btn-primary btn-block" id="signup_btn" onclick="doSignup()">CREATE ACCOUNT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════════╗
+     ║  MAIN APP                                               ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+<div class="app" id="appRoot">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-mark">FT</div>
+      <div>
+        <div class="brand-name">FIT TO A TEE</div>
+        <div class="brand-sub">Custom Print · Order Form</div>
+      </div>
+    </div>
+    <div class="user-menu">
+      <div id="userPill" class="user-pill hidden">
+        <span class="dot"></span>
+        <span id="userPillEmail">—</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="authToggleBtn" onclick="openAuth()">LOG IN</button>
+      <button class="btn btn-ghost btn-sm hidden" id="logoutBtn" onclick="doLogout()">LOG OUT</button>
+    </div>
+  </div>
+
+  <!-- HERO / PROMO BANNER -->
+  <div id="promoBanner" class="promo-banner hidden">
+    <div class="promo-text">
+      <div class="promo-tag">Limited offer</div>
+      <div class="promo-headline">10% off your next order</div>
+      <div class="text-mini text-muted mt-8">Applied to your quote when submitted</div>
+    </div>
+    <div class="promo-code-chip" id="promoCodeChip">SAVE10</div>
+  </div>
+
+  <!-- LANDING (logged out) -->
+  <div id="landingScreen">
+    <div class="card card-accent" style="text-align:center;padding:40px 24px;">
+      <div class="display-xl" style="color:var(--flash-strong);">REQUEST<br>A QUOTE</div>
+      <p class="text-muted mt-16" style="max-width:520px;margin:16px auto 0;">Build your custom order — pick garments, sizes, and print locations. Upload your art. We'll review and send pricing within one business day.</p>
+      <button class="btn btn-primary mt-24" onclick="openAuth()" style="padding:14px 28px;font-size:1.15rem;">START YOUR ORDER →</button>
+    </div>
+
+    <div class="grid-3 mt-24">
+      <div class="card text-center">
+        <div class="display-sm" style="color:var(--flash);">01</div>
+        <div class="display-md mt-8">PICK GARMENTS</div>
+        <div class="text-mini text-muted mt-8">T-shirts, hoodies, tanks — any color and size.</div>
+      </div>
+      <div class="card text-center">
+        <div class="display-sm" style="color:var(--flash);">02</div>
+        <div class="display-md mt-8">UPLOAD ART</div>
+        <div class="text-mini text-muted mt-8">Front, back, sleeves — upload artwork for each location.</div>
+      </div>
+      <div class="card text-center">
+        <div class="display-sm" style="color:var(--flash);">03</div>
+        <div class="display-md mt-8">GET A QUOTE</div>
+        <div class="text-mini text-muted mt-8">We review, price it, and send it back — usually within a day.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER FORM (logged in) -->
+  <div id="orderScreen" class="hidden">
+
+    <!-- ORDER DETAILS -->
+    <div class="card">
+      <div class="section-label"><span class="num">01</span>ORDER DETAILS</div>
+      <div class="grid-2">
+        <div>
+          <label>Order / Project Name</label>
+          <input type="text" id="order_name" placeholder="e.g. Spring Booster Shirts" />
+        </div>
+        <div>
+          <label>Needed By</label>
+          <input type="date" id="needed_by" />
+        </div>
+      </div>
+      <div class="mt-12">
+        <label>Promo Code <span style="color:var(--muted);text-transform:none;letter-spacing:0;">(optional)</span></label>
+        <input type="text" id="promo_code" placeholder="e.g. SAVE10" />
+      </div>
+    </div>
+
+    <!-- GARMENTS -->
+    <div class="card">
+      <div class="row-between mb-16">
+        <div class="section-label" style="margin-bottom:0;"><span class="num">02</span>GARMENTS &amp; SIZES</div>
+        <button class="btn btn-ghost btn-sm" onclick="addGarment()">+ ADD GARMENT</button>
+      </div>
+      <div id="garmentList"></div>
+      <div class="total-bar">
+        <span class="label">Grand Total</span>
+        <span class="value" id="grandTotal">0</span>
+        <span class="label">pcs across all garments</span>
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="card">
+      <div class="section-label"><span class="num">03</span>ADDITIONAL NOTES</div>
+      <label>Special Instructions <span style="color:var(--muted);text-transform:none;letter-spacing:0;">(optional)</span></label>
+      <textarea id="notes" placeholder="Anything we should know — ink color preferences, bag &amp; tag, delivery details, etc."></textarea>
+    </div>
+
+    <!-- SUBMIT -->
+    <div class="row-between mt-24">
+      <div class="text-mini text-muted">Submission is reviewed by Fit To A Tee. You'll receive an email when your quote is ready.</div>
+      <button class="btn btn-primary" id="submitBtn" onclick="submitOrder()" style="padding:14px 26px;font-size:1.15rem;">SUBMIT FOR QUOTE →</button>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION -->
+  <div id="confirmScreen" class="hidden">
+    <div class="card confirm-screen">
+      <div class="confirm-icon">✓</div>
+      <div class="confirm-title">QUOTE REQUEST SUBMITTED</div>
+      <div class="confirm-sub">We've got your order. A team member at Fit To A Tee will review and reply with pricing — usually within one business day.</div>
+      <div class="text-mini text-muted">Reference ID: <span id="confirmRefId" style="color:var(--text);">—</span></div>
+      <div class="row mt-24" style="justify-content:center;gap:10px;">
+        <button class="btn btn-ghost" onclick="resetToOrderForm()">START ANOTHER ORDER</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════════╗
+     ║  SCRIPT                                                 ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+<script>
+/* ─────────────────────────────────────────────────────────
+   ⚡ SUPABASE CREDENTIALS — PASTE YOUR PROJECT VALUES HERE
+   ─────────────────────────────────────────────────────────
+   These are PUBLIC by design. The anon key is safe to ship
+   in client-side code — Row Level Security (set in schema.sql)
+   is what protects customer data. DO NOT paste the service_role
+   key here — only the anon (public) key.
+   ───────────────────────────────────────────────────────── */
+const SUPABASE_URL      = 'https://YOUR-PROJECT-ID.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR-ANON-PUBLIC-KEY-HERE';
+
+/* ─────────────────────────────────────────────────────────
+   CONFIG & STATE
+   ───────────────────────────────────────────────────────── */
+const BUCKET = 'order-artwork';
+const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB per file
+
+const SIZE_OPTIONS = ['XS','S','M','L','XL','2XL','3XL','4XL','5XL'];
+const GARMENT_TYPES = ['T-Shirt','Long Sleeve Tee','Tank Top','Hoodie','Crewneck Sweatshirt','Polo','Performance / Dri-Fit','Other'];
+const LOCATION_OPTIONS = [
+  {key:'front', label:'Front'},
+  {key:'back', label:'Back'},
+  {key:'left_sleeve', label:'Left Sleeve'},
+  {key:'right_sleeve', label:'Right Sleeve'},
+  {key:'left_chest', label:'Left Chest'},
+  {key:'other', label:'Other'},
+];
+
+let sb = null;                  // Supabase client
+let currentUser = null;         // auth user
+let garments = [];              // working state of garments
+let garmentCounter = 0;
+let locationCounter = 0;
+
+/* ─────────────────────────────────────────────────────────
+   SUPABASE INIT
+   ───────────────────────────────────────────────────────── */
+function initSupabase(){
+  if(!SUPABASE_URL || SUPABASE_URL.includes('YOUR-PROJECT-ID') ||
+     !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('YOUR-ANON')){
+    showConfigError();
+    return;
+  }
+  try{
+    sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    checkSession();
+  }catch(e){
+    showConfigError(e.message);
+  }
+}
+
+function showConfigError(msg){
+  document.getElementById('appRoot').innerHTML = `
+    <div class="card card-accent" style="text-align:center;padding:40px 24px;margin-top:40px;">
+      <div class="display-lg" style="color:var(--danger);">CONFIG REQUIRED</div>
+      <p class="text-muted mt-16" style="max-width:520px;margin:16px auto 0;">
+        Open <code style="color:var(--flash-strong);">index.html</code> and paste your Supabase URL and anon key
+        into the two constants at the top of the &lt;script&gt; block.
+      </p>
+      ${msg ? `<p class="text-mini" style="color:var(--danger);margin-top:12px;">${msg}</p>` : ''}
+    </div>
+  `;
+}
+
+async function checkSession(){
+  const { data: { session } } = await sb.auth.getSession();
+  if(session && session.user){
+    currentUser = session.user;
+    showLoggedIn();
+  } else {
+    showLoggedOut();
+  }
+}
+
+/* ─────────────────────────────────────────────────────────
+   AUTH UI
+   ───────────────────────────────────────────────────────── */
+function openAuth(){
+  document.getElementById('authModal').classList.remove('hidden');
+}
+function closeAuth(){
+  document.getElementById('authModal').classList.add('hidden');
+}
+function switchAuthTab(which){
+  document.getElementById('tab-login').classList.toggle('active', which==='login');
+  document.getElementById('tab-signup').classList.toggle('active', which==='signup');
+  document.getElementById('auth-login').classList.toggle('hidden', which!=='login');
+  document.getElementById('auth-signup').classList.toggle('hidden', which!=='signup');
+}
+
+async function doSignup(){
+  const btn = document.getElementById('signup_btn');
+  const email = document.getElementById('signup_email').value.trim();
+  const password = document.getElementById('signup_password').value;
+  const contact = document.getElementById('signup_contact').value.trim();
+  const company = document.getElementById('signup_company').value.trim();
+  const phone = document.getElementById('signup_phone').value.trim();
+
+  if(!email || !password || !contact){
+    toast('Email, password, and contact name are required', 'error');
+    return;
+  }
+  if(password.length < 6){
+    toast('Password must be at least 6 characters', 'error');
+    return;
+  }
+
+  setBtnLoading(btn, true);
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if(error){
+    setBtnLoading(btn, false);
+    toast(error.message || 'Sign up failed', 'error');
+    return;
+  }
+
+  // If immediate session, create customer profile right now
+  if(data.user){
+    const { error: pErr } = await sb.from('order_customers').insert({
+      id: data.user.id,
+      contact_name: contact,
+      company_name: company || null,
+      phone: phone || null,
+      email
+    });
+    if(pErr && pErr.code !== '23505'){ // ignore duplicate
+      console.warn('Profile insert error:', pErr);
+    }
+  }
+
+  setBtnLoading(btn, false);
+
+  // Two paths: session created (auto-confirm off) or email confirmation required
+  if(data.session){
+    currentUser = data.user;
+    closeAuth();
+    showLoggedIn();
+    toast('Welcome — your account is ready', 'success');
+  } else {
+    toast('Check your email to confirm your account', 'success');
+  }
+}
+
+async function doLogin(){
+  const btn = document.getElementById('login_btn');
+  const email = document.getElementById('login_email').value.trim();
+  const password = document.getElementById('login_password').value;
+  if(!email || !password){ toast('Enter email and password', 'error'); return; }
+
+  setBtnLoading(btn, true);
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  setBtnLoading(btn, false);
+  if(error){ toast(error.message || 'Login failed', 'error'); return; }
+  currentUser = data.user;
+  closeAuth();
+  showLoggedIn();
+}
+
+async function doLogout(){
+  await sb.auth.signOut();
+  currentUser = null;
+  garments = [];
+  renderGarments();
+  showLoggedOut();
+  toast('Signed out', 'success');
+}
+
+/* ─────────────────────────────────────────────────────────
+   SCREEN STATES
+   ───────────────────────────────────────────────────────── */
+function showLoggedIn(){
+  document.getElementById('landingScreen').classList.add('hidden');
+  document.getElementById('orderScreen').classList.remove('hidden');
+  document.getElementById('confirmScreen').classList.add('hidden');
+  document.getElementById('userPill').classList.remove('hidden');
+  document.getElementById('userPillEmail').textContent = currentUser.email;
+  document.getElementById('authToggleBtn').classList.add('hidden');
+  document.getElementById('logoutBtn').classList.remove('hidden');
+
+  // Make sure there's at least one garment to start
+  if(garments.length === 0){
+    addGarment();
+  }
+  applyPromoFromUrl();
+}
+
+function showLoggedOut(){
+  document.getElementById('landingScreen').classList.remove('hidden');
+  document.getElementById('orderScreen').classList.add('hidden');
+  document.getElementById('confirmScreen').classList.add('hidden');
+  document.getElementById('userPill').classList.add('hidden');
+  document.getElementById('authToggleBtn').classList.remove('hidden');
+  document.getElementById('logoutBtn').classList.add('hidden');
+  applyPromoFromUrl();
+}
+
+function resetToOrderForm(){
+  garments = [];
+  document.getElementById('order_name').value = '';
+  document.getElementById('needed_by').value = '';
+  document.getElementById('notes').value = '';
+  // keep promo code if set
+  addGarment();
+  document.getElementById('confirmScreen').classList.add('hidden');
+  document.getElementById('orderScreen').classList.remove('hidden');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ─────────────────────────────────────────────────────────
+   PROMO CODE
+   ───────────────────────────────────────────────────────── */
+function applyPromoFromUrl(){
+  const params = new URLSearchParams(window.location.search);
+  const promo = params.get('promo');
+  if(promo){
+    const upper = promo.toUpperCase();
+    document.getElementById('promoCodeChip').textContent = upper;
+    document.getElementById('promoBanner').classList.remove('hidden');
+    const codeInput = document.getElementById('promo_code');
+    if(codeInput && !codeInput.value){ codeInput.value = upper; }
+  }
+}
+
+/* ─────────────────────────────────────────────────────────
+   GARMENTS
+   ───────────────────────────────────────────────────────── */
+function addGarment(){
+  garmentCounter += 1;
+  garments.push({
+    id: 'g_' + garmentCounter,
+    garment_type: '',
+    brand_style: '',
+    color: '',
+    sizes: SIZE_OPTIONS.reduce((acc,s)=>{acc[s]=0; return acc;}, {}),
+    locations: []
+  });
+  // Auto-add a Front location to the new garment to nudge users
+  addLocation(garments[garments.length-1].id, 'front');
+  renderGarments();
+}
+
+function removeGarment(gid){
+  if(garments.length <= 1){
+    toast('At least one garment required', 'error');
+    return;
+  }
+  if(!confirm('Remove this garment?')) return;
+  garments = garments.filter(g => g.id !== gid);
+  renderGarments();
+}
+
+function updateGarment(gid, field, value){
+  const g = garments.find(x => x.id === gid);
+  if(!g) return;
+  g[field] = value;
+}
+
+function updateGarmentSize(gid, size, value){
+  const g = garments.find(x => x.id === gid);
+  if(!g) return;
+  g.sizes[size] = Math.max(0, parseInt(value, 10) || 0);
+  // Update the visual highlight and totals without full re-render
+  const cell = document.querySelector(`[data-size-cell="${gid}__${size}"]`);
+  if(cell) cell.classList.toggle('has-qty', g.sizes[size] > 0);
+  updateTotals(gid);
+}
+
+function garmentTotal(g){
+  return Object.values(g.sizes).reduce((a,b)=>a+(parseInt(b,10)||0), 0);
+}
+
+function updateTotals(gid){
+  const g = garments.find(x => x.id === gid);
+  if(g){
+    const t = garmentTotal(g);
+    const el = document.getElementById('total_' + gid);
+    if(el) el.textContent = t;
+  }
+  const grand = garments.reduce((a,g)=> a + garmentTotal(g), 0);
+  document.getElementById('grandTotal').textContent = grand;
+}
+
+/* ─────────────────────────────────────────────────────────
+   PRINT LOCATIONS
+   ───────────────────────────────────────────────────────── */
+function addLocation(gid, defaultKey){
+  const g = garments.find(x => x.id === gid);
+  if(!g) return;
+  locationCounter += 1;
+  g.locations.push({
+    id: 'l_' + locationCounter,
+    location: defaultKey || '',
+    location_other: '',
+    instructions: '',
+    file: null,
+    filename: null
+  });
+  renderGarments();
+}
+
+function removeLocation(gid, lid){
+  const g = garments.find(x => x.id === gid);
+  if(!g) return;
+  g.locations = g.locations.filter(l => l.id !== lid);
+  renderGarments();
+}
+
+function updateLocation(gid, lid, field, value){
+  const g = garments.find(x => x.id === gid);
+  if(!g) return;
+  const l = g.locations.find(x => x.id === lid);
+  if(!l) return;
+  l[field] = value;
+  // Toggle "Other" description visibility without re-render
+  if(field === 'location'){
+    const otherWrap = document.getElementById(`other_${lid}`);
+    if(otherWrap) otherWrap.classList.toggle('hidden', value !== 'other');
+  }
+}
+
+function handleFile(gid, lid, input){
+  const g = garments.find(x => x.id === gid);
+  if(!g) return;
+  const l = g.locations.find(x => x.id === lid);
+  if(!l) return;
+  const f = input.files[0];
+  if(!f) return;
+  if(f.size > MAX_FILE_BYTES){
+    toast('File over 10MB — please compress or split', 'error');
+    input.value = '';
+    return;
+  }
+  l.file = f;
+  l.filename = f.name;
+  // Update uploader UI in place
+  const wrap = input.closest('.uploader');
+  if(wrap){
+    wrap.classList.add('has-file');
+    wrap.querySelector('.name').textContent = f.name;
+    wrap.querySelector('.hint').textContent = formatBytes(f.size) + ' — tap to replace';
+  }
+}
+
+function formatBytes(n){
+  if(n < 1024) return n + ' B';
+  if(n < 1024*1024) return (n/1024).toFixed(1) + ' KB';
+  return (n/1024/1024).toFixed(2) + ' MB';
+}
+
+/* ─────────────────────────────────────────────────────────
+   RENDER
+   ───────────────────────────────────────────────────────── */
+function renderGarments(){
+  const wrap = document.getElementById('garmentList');
+  if(garments.length === 0){
+    wrap.innerHTML = '<div class="empty"><div class="display-sm">NO GARMENTS YET</div><div class="text-mini">Tap + ADD GARMENT to start.</div></div>';
+    document.getElementById('grandTotal').textContent = '0';
+    return;
+  }
+  wrap.innerHTML = garments.map((g, idx) => renderGarmentCard(g, idx+1)).join('');
+  updateTotals();
+}
+
+function renderGarmentCard(g, num){
+  const total = garmentTotal(g);
+  return `
+    <div class="garment-card" data-gid="${g.id}">
+      <div class="garment-head">
+        <div class="row">
+          <span class="garment-num">${num}</span>
+          <span class="garment-title">GARMENT ${num}</span>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="removeGarment('${g.id}')">✕ REMOVE</button>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label>Garment Type</label>
+          <select onchange="updateGarment('${g.id}','garment_type',this.value)">
+            <option value="">— select —</option>
+            ${GARMENT_TYPES.map(t => `<option value="${t}" ${g.garment_type===t?'selected':''}>${t}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label>Brand / Style <span style="color:var(--muted);text-transform:none;letter-spacing:0;">(optional)</span></label>
+          <input type="text" value="${escapeHtml(g.brand_style)}" placeholder="e.g. Bella+Canvas 3001" oninput="updateGarment('${g.id}','brand_style',this.value)" />
+        </div>
+        <div>
+          <label>Color</label>
+          <input type="text" value="${escapeHtml(g.color)}" placeholder="e.g. Black, Heather Grey" oninput="updateGarment('${g.id}','color',this.value)" />
+        </div>
+      </div>
+
+      <div class="mt-16">
+        <label>Sizes &amp; Quantities</label>
+        <div class="size-grid">
+          ${SIZE_OPTIONS.map(s => `
+            <div class="size-cell ${g.sizes[s]>0?'has-qty':''}" data-size-cell="${g.id}__${s}">
+              <div class="size-name">${s}</div>
+              <input type="number" min="0" value="${g.sizes[s]||''}" placeholder="0" oninput="updateGarmentSize('${g.id}','${s}',this.value)" />
+            </div>
+          `).join('')}
+        </div>
+        <div class="total-bar" style="margin-top:10px;">
+          <span class="label">Garment Total</span>
+          <span class="value" id="total_${g.id}">${total}</span>
+          <span class="label">pieces</span>
+        </div>
+      </div>
+
+      <div class="mt-16">
+        <div class="row-between mb-8">
+          <label style="margin-bottom:0;">Print Locations &amp; Artwork</label>
+          <button class="btn btn-ghost btn-sm" onclick="addLocation('${g.id}')">+ ADD LOCATION</button>
+        </div>
+        ${g.locations.length === 0
+          ? '<div class="empty" style="padding:18px;"><div class="text-mini">No print locations yet — tap + ADD LOCATION.</div></div>'
+          : g.locations.map((l, i) => renderLocationCard(g.id, l, i+1)).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderLocationCard(gid, l, idx){
+  const isOther = l.location === 'other';
+  return `
+    <div class="location-card" data-lid="${l.id}">
+      <div class="location-head">
+        <span class="location-badge">PRINT ${idx}</span>
+        <button class="icon-btn" onclick="removeLocation('${gid}','${l.id}')" title="Remove location">✕</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Location</label>
+          <select onchange="updateLocation('${gid}','${l.id}','location',this.value)">
+            <option value="">— select —</option>
+            ${LOCATION_OPTIONS.map(o => `<option value="${o.key}" ${l.location===o.key?'selected':''}>${o.label}</option>`).join('')}
+          </select>
+        </div>
+        <div id="other_${l.id}" class="${isOther?'':'hidden'}">
+          <label>Describe Location</label>
+          <input type="text" value="${escapeHtml(l.location_other)}" placeholder="e.g. Hem, hood, pocket" oninput="updateLocation('${gid}','${l.id}','location_other',this.value)" />
+        </div>
+      </div>
+      <div class="mt-12">
+        <label>Instructions <span style="color:var(--muted);text-transform:none;letter-spacing:0;">(ink color, size, placement notes)</span></label>
+        <textarea oninput="updateLocation('${gid}','${l.id}','instructions',this.value)" placeholder="e.g. White ink, 11&quot; wide, centered 3&quot; below collar">${escapeHtml(l.instructions)}</textarea>
+      </div>
+      <div class="mt-12">
+        <label>Artwork File</label>
+        <label class="uploader ${l.filename?'has-file':''}">
+          <input type="file" accept=".jpg,.jpeg,.png,.pdf,.ai,.eps,.psd,.svg,.tif,.tiff" onchange="handleFile('${gid}','${l.id}',this)" />
+          <span class="uploader-icon">${l.filename?'✓':'⇪'}</span>
+          <span class="uploader-text">
+            <span class="name">${l.filename || 'Tap to upload artwork'}</span>
+            <span class="hint">${l.filename ? 'Tap to replace' : 'JPG, PNG, PDF, AI, EPS, PSD, SVG — max 10MB'}</span>
+          </span>
+        </label>
+      </div>
+    </div>
+  `;
+}
+
+function escapeHtml(s){
+  if(s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+/* ─────────────────────────────────────────────────────────
+   SUBMIT
+   ───────────────────────────────────────────────────────── */
+async function submitOrder(){
+  if(!currentUser){ openAuth(); return; }
+  if(garments.length === 0){ toast('Add at least one garment', 'error'); return; }
+
+  // Validate: every garment has a type, and at least one size > 0
+  for(const g of garments){
+    if(!g.garment_type){ toast('Select a garment type for each garment', 'error'); return; }
+    if(garmentTotal(g) <= 0){ toast('Enter quantities for at least one size', 'error'); return; }
+    // Locations validation
+    for(const l of g.locations){
+      if(!l.location){ toast('Pick a print location or remove unused ones', 'error'); return; }
+      if(l.location === 'other' && !l.location_other.trim()){
+        toast('Describe the "Other" print location', 'error'); return;
+      }
+    }
+  }
+
+  const btn = document.getElementById('submitBtn');
+  setBtnLoading(btn, true);
+
+  try{
+    // 1) Ensure customer profile exists (idempotent)
+    await ensureProfile();
+
+    // 2) Insert submission
+    const submissionPayload = {
+      customer_id: currentUser.id,
+      order_name: document.getElementById('order_name').value.trim() || null,
+      promo_code: document.getElementById('promo_code').value.trim() || null,
+      needed_by: document.getElementById('needed_by').value || null,
+      notes: document.getElementById('notes').value.trim() || null,
+      status: 'new'
+    };
+    const { data: sub, error: subErr } = await sb.from('order_submissions').insert(submissionPayload).select().single();
+    if(subErr) throw subErr;
+
+    // 3) Insert garments & locations & upload files
+    for(let gi=0; gi<garments.length; gi++){
+      const g = garments[gi];
+      const gPayload = {
+        submission_id: sub.id,
+        garment_type: g.garment_type,
+        brand_style: g.brand_style || null,
+        color: g.color || null,
+        sizes: g.sizes,
+        position: gi
+      };
+      const { data: gRow, error: gErr } = await sb.from('order_garments').insert(gPayload).select().single();
+      if(gErr) throw gErr;
+
+      for(const l of g.locations){
+        let artworkUrl = null;
+        let artworkSize = null;
+        if(l.file){
+          const safeName = l.file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const path = `${currentUser.id}/${sub.id}/${gRow.id}/${l.id}_${safeName}`;
+          const { error: upErr } = await sb.storage.from(BUCKET).upload(path, l.file, {
+            cacheControl: '3600', upsert: false
+          });
+          if(upErr) throw upErr;
+          artworkUrl = path; // store path; shop side fetches via signed URL
+          artworkSize = l.file.size;
+        }
+        const lPayload = {
+          garment_id: gRow.id,
+          location: l.location,
+          location_other: l.location === 'other' ? l.location_other : null,
+          instructions: l.instructions || null,
+          artwork_url: artworkUrl,
+          artwork_filename: l.filename || null,
+          artwork_size_bytes: artworkSize
+        };
+        const { error: lErr } = await sb.from('order_print_locations').insert(lPayload);
+        if(lErr) throw lErr;
+      }
+    }
+
+    // Show confirmation
+    document.getElementById('confirmRefId').textContent = sub.id.split('-')[0].toUpperCase();
+    document.getElementById('orderScreen').classList.add('hidden');
+    document.getElementById('confirmScreen').classList.remove('hidden');
+    window.scrollTo({top:0, behavior:'smooth'});
+
+  }catch(err){
+    console.error(err);
+    toast('Submit failed: ' + (err.message || 'Unknown error'), 'error');
+  }finally{
+    setBtnLoading(btn, false);
+  }
+}
+
+async function ensureProfile(){
+  const { data, error } = await sb.from('order_customers').select('id').eq('id', currentUser.id).maybeSingle();
+  if(error) console.warn('Profile check:', error);
+  if(!data){
+    await sb.from('order_customers').insert({
+      id: currentUser.id,
+      email: currentUser.email,
+      contact_name: currentUser.user_metadata?.contact_name || null
+    });
+  }
+}
+
+/* ─────────────────────────────────────────────────────────
+   UTILITIES
+   ───────────────────────────────────────────────────────── */
+function setBtnLoading(btn, loading){
+  if(!btn) return;
+  if(loading){
+    btn._origText = btn.innerHTML;
+    btn.innerHTML = '<span class="loader"></span>';
+    btn.disabled = true;
+  } else {
+    if(btn._origText) btn.innerHTML = btn._origText;
+    btn.disabled = false;
+  }
+}
+
+function toast(msg, type){
+  const t = document.createElement('div');
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transition = 'opacity .3s';
+    setTimeout(() => t.remove(), 300);
+  }, 3200);
+}
+
+/* ─────────────────────────────────────────────────────────
+   BOOT
+   ───────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  applyPromoFromUrl();
+  initSupabase();
+});
+</script>
+</body>
+</html>
