@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fit To A Tee · Submissions Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#0a0a0a;
+    --surface:#111118;
+    --surface2:#14141e;
+    --panel:#11161e;
+    --card:#1a212c;
+    --border:rgba(245,240,232,0.1);
+    --border-2:#2a3340;
+    --dim:rgba(245,240,232,.18);
+    --text:#f5f0e8;
+    --muted:#7c8794;
+    --muted-2:#566270;
+    --flash:#3a6df0;
+    --flash-strong:#5784ff;
+    --flash-dim:rgba(58,109,240,0.15);
+    --flash-10:rgba(58,109,240,0.10);
+    --flash-20:rgba(58,109,240,0.20);
+    --flash-30:rgba(58,109,240,0.30);
+    --flash-40:rgba(58,109,240,0.40);
+    --flash-50:rgba(58,109,240,0.50);
+    --cyan:#4ec9d0;
+    --green:#00c853;
+    --orange:#ffb454;
+    --danger:#ff6b6b;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;font-size:14px;min-height:100dvh;-webkit-font-smoothing:antialiased;}
+
+  h1,h2,h3,.display{font-family:'Bebas Neue',sans-serif;letter-spacing:.08em;font-weight:400;margin:0;}
+  .hidden{display:none !important;}
+
+  /* ─── Buttons ─── */
+  .btn-primary{background:var(--flash);color:#fff;font-family:'Bebas Neue',sans-serif;letter-spacing:.1em;font-size:1.1rem;padding:.62rem 1.4rem;border:none;border-radius:3px;cursor:pointer;transition:background .15s,transform .08s;touch-action:manipulation;}
+  .btn-primary:hover{background:color-mix(in srgb, var(--flash) 80%, white);}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-secondary{background:transparent;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:0.78rem;padding:.5rem .95rem;border:1px solid var(--dim);border-radius:3px;cursor:pointer;transition:all .15s;touch-action:manipulation;}
+  .btn-secondary:hover{border-color:rgba(245,240,232,.5);}
+  .btn-ghost{background:transparent;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:.72rem;padding:.38rem .75rem;border:1px solid rgba(245,240,232,.1);border-radius:3px;cursor:pointer;transition:all .15s;touch-action:manipulation;white-space:nowrap;}
+  .btn-ghost:hover{color:var(--text);border-color:var(--dim);}
+
+  /* ─── Inputs ─── */
+  input,select,textarea{background:var(--bg);border:1px solid var(--dim);color:var(--text);border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:0.85rem;width:100%;padding:0.55rem 0.7rem;transition:border-color .15s;-webkit-appearance:none;appearance:none;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--flash);box-shadow:0 0 0 2px var(--flash-dim);}
+  textarea{resize:vertical;min-height:60px;}
+  label{font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:5px;font-weight:600;}
+
+  /* ─── Cards ─── */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:3px;}
+  .sl{font-family:'Bebas Neue',sans-serif;letter-spacing:.1em;font-size:1.05rem;color:var(--flash);border-bottom:1px solid var(--flash-20);padding-bottom:4px;margin-bottom:12px;}
+
+  /* ─── Header ─── */
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:50;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{width:38px;height:38px;background:var(--flash);border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:#fff;letter-spacing:.04em;}
+  .brand-name{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:.1em;line-height:1;}
+  .brand-sub{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.16em;margin-top:3px;}
+  .user-pill{display:flex;align-items:center;gap:7px;padding:5px 11px;background:var(--surface);border:1px solid var(--border);border-radius:99px;font-size:.7rem;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);}
+
+  main{max-width:1000px;margin:0 auto;padding:14px 14px 64px;}
+
+  /* ─── Login screen ─── */
+  .login-wrap{min-height:90dvh;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .login-card{max-width:400px;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:30px 26px;}
+  .login-title{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;letter-spacing:.08em;margin-bottom:6px;}
+  .login-sub{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--muted);margin-bottom:22px;text-transform:uppercase;letter-spacing:.1em;}
+
+  /* ─── Filter buttons ─── */
+  .pay-filter-btn{font-family:'IBM Plex Mono',monospace;font-size:.68rem;padding:5px 12px;border-radius:3px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;touch-action:manipulation;white-space:nowrap;}
+  .pay-filter-btn.active{background:var(--flash-dim);border-color:var(--flash);color:var(--text);}
+  .pay-filter-btn:hover{color:var(--text);}
+
+  /* ─── Toast ─── */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(50px);background:var(--surface);border:1px solid var(--flash);color:var(--text);padding:11px 18px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:.78rem;opacity:0;transition:all .25s;z-index:2000;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.error{border-color:var(--danger);background:rgba(255,107,107,.08);}
+  .toast.success{border-color:var(--green);}
+
+  /* ─── Loader ─── */
+  .loader{width:15px;height:15px;border:2px solid rgba(245,240,232,.15);border-top-color:var(--flash);border-radius:50%;animation:spin .6s linear infinite;display:inline-block;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ─── Helpers ─── */
+  .row-between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  .stack{display:flex;flex-direction:column;gap:12px;}
+
+  a{color:var(--flash);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  @media (max-width:600px){
+    .submission-detail-grid{grid-template-columns:1fr !important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════════════════════════╗
+     ║  LOGIN SCREEN                                           ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+<div id="loginScreen" class="login-wrap hidden">
+  <div class="login-card">
+    <div class="login-title">SHOP ADMIN</div>
+    <div class="login-sub">Customer submissions review</div>
+    <div class="stack">
+      <div>
+        <label>Email</label>
+        <input type="email" id="login_email" autocomplete="email" />
+      </div>
+      <div>
+        <label>Password</label>
+        <input type="password" id="login_password" autocomplete="current-password" />
+      </div>
+      <button class="btn-primary" id="loginBtn" style="width:100%;margin-top:6px;" onclick="doAdminLogin()">SIGN IN</button>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted);text-align:center;margin-top:8px;">
+        Admin accounts are managed in Supabase. Contact the shop owner if you don't have one yet.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════════════╗
+     ║  MAIN APP                                               ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+<div id="appScreen" class="hidden">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">FT</div>
+      <div>
+        <div class="brand-name">FIT TO A TEE</div>
+        <div class="brand-sub">Submissions Admin</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="user-pill"><span class="dot"></span><span id="userPillEmail">—</span></div>
+      <button class="btn-ghost" onclick="doAdminLogout()">SIGN OUT</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Header row -->
+    <div class="row-between" style="margin-bottom:14px;">
+      <div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.1em;">CUSTOMER SUBMISSIONS</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted);">Quote requests from the customer order form</div>
+      </div>
+      <button class="btn-ghost" onclick="loadSubmissions()">↺ REFRESH</button>
+    </div>
+
+    <!-- Summary stat cards -->
+    <div id="submissionsSummary" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:14px;"></div>
+
+    <!-- Status filters -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+      <button class="pay-filter-btn active" id="subf-all"       onclick="setSubmissionFilter('all')">All</button>
+      <button class="pay-filter-btn"        id="subf-new"       onclick="setSubmissionFilter('new')">🆕 New</button>
+      <button class="pay-filter-btn"        id="subf-reviewing" onclick="setSubmissionFilter('reviewing')">👀 Reviewing</button>
+      <button class="pay-filter-btn"        id="subf-quoted"    onclick="setSubmissionFilter('quoted')">📤 Quoted</button>
+      <button class="pay-filter-btn"        id="subf-approved"  onclick="setSubmissionFilter('approved')">✓ Approved</button>
+      <button class="pay-filter-btn"        id="subf-rejected"  onclick="setSubmissionFilter('rejected')">✕ Rejected</button>
+    </div>
+
+    <!-- Search -->
+    <input type="text" id="submissionsSearch" placeholder="Search by customer, company, or order name…" style="margin-bottom:14px;" oninput="renderSubmissionsList()" />
+
+    <!-- List -->
+    <div id="submissionsList"></div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+/* ─────────────────────────────────────────────────────────
+   ⚡ SUPABASE CREDENTIALS — PASTE YOUR PROJECT VALUES HERE
+   ─────────────────────────────────────────────────────────
+   Use the SAME project as your order-form.html
+   The anon key is public by design — RLS + the
+   order_admins table is what gates access.
+   ───────────────────────────────────────────────────────── */
+const SUPABASE_URL      = 'https://yumrglreoawfyvviyxgh.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1bXJnbHJlb2F3Znl2dml5eGdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc3NjgxMDIsImV4cCI6MjA2MzM0NDEwMn0.q9Gl79BRgQSzw912C7_3tmmZEtRBMANoi-ALKAk4GxE';
+
+/* ─────────────────────────────────────────────────────────
+   STATE
+   ───────────────────────────────────────────────────────── */
+let sbClient = null;
+let currentAdmin = null;
+let _submissions = [];
+let _submissionFilter = 'all';
+let _submissionExpanded = null;
+
+const SUB_STATUS_META = {
+  'new':       { label: '🆕 NEW',        color: 'var(--flash)',  bg: 'var(--flash-dim)' },
+  'reviewing': { label: '👀 REVIEWING',  color: 'var(--cyan)',   bg: 'rgba(78,201,208,.12)' },
+  'quoted':    { label: '📤 QUOTED',     color: 'var(--orange)', bg: 'rgba(255,180,84,.12)' },
+  'approved':  { label: '✓ APPROVED',    color: 'var(--green)',  bg: 'rgba(0,200,83,.14)' },
+  'rejected':  { label: '✕ REJECTED',    color: 'var(--danger)', bg: 'rgba(255,107,107,.12)' }
+};
+
+const SUB_LOCATION_LABELS = {
+  'front':         'Front',
+  'back':          'Back',
+  'left_sleeve':   'Left Sleeve',
+  'right_sleeve':  'Right Sleeve',
+  'left_chest':    'Left Chest',
+  'other':         'Other'
+};
+
+/* ─────────────────────────────────────────────────────────
+   INIT
+   ───────────────────────────────────────────────────────── */
+function initSupabase(){
+  if(!SUPABASE_URL || SUPABASE_URL.includes('YOUR-PROJECT-ID') ||
+     !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('YOUR-ANON')){
+    document.body.innerHTML = `<div style="padding:60px 20px;text-align:center;max-width:520px;margin:0 auto;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--danger);letter-spacing:.08em;">CONFIG REQUIRED</div>
+      <p style="color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:.78rem;margin-top:14px;">
+        Open <code style="color:var(--flash);">submissions-admin.html</code> and paste your Supabase URL and anon key into the two constants at the top of the &lt;script&gt; block.
+      </p>
+    </div>`;
+    return;
+  }
+  sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  checkAdminSession();
+}
+
+async function checkAdminSession(){
+  const { data: { session } } = await sbClient.auth.getSession();
+  if(session && session.user){
+    currentAdmin = session.user;
+    // Verify they're actually in order_admins (not just any auth user)
+    const { data, error } = await sbClient.from('order_admins').select('user_id').eq('user_id', session.user.id).maybeSingle();
+    if(error || !data){
+      await sbClient.auth.signOut();
+      currentAdmin = null;
+      showLogin();
+      showToast('Account is not authorized for shop admin', 'error');
+      return;
+    }
+    showApp();
+  } else {
+    showLogin();
+  }
+}
+
+function showLogin(){
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('appScreen').classList.add('hidden');
+}
+function showApp(){
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  document.getElementById('userPillEmail').textContent = currentAdmin.email;
+  loadSubmissions();
+}
+
+/* ─────────────────────────────────────────────────────────
+   AUTH
+   ───────────────────────────────────────────────────────── */
+async function doAdminLogin(){
+  const btn = document.getElementById('loginBtn');
+  const email = document.getElementById('login_email').value.trim();
+  const password = document.getElementById('login_password').value;
+  if(!email || !password){ showToast('Email and password required', 'error'); return; }
+
+  btn.disabled = true;
+  btn.textContent = '...';
+  const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+  btn.disabled = false;
+  btn.textContent = 'SIGN IN';
+
+  if(error){ showToast(error.message || 'Login failed', 'error'); return; }
+
+  // Confirm admin status
+  const { data: adminRow } = await sbClient.from('order_admins').select('user_id').eq('user_id', data.user.id).maybeSingle();
+  if(!adminRow){
+    await sbClient.auth.signOut();
+    showToast('Account is not authorized for shop admin', 'error');
+    return;
+  }
+  currentAdmin = data.user;
+  showApp();
+}
+
+async function doAdminLogout(){
+  await sbClient.auth.signOut();
+  currentAdmin = null;
+  _submissions = [];
+  _submissionExpanded = null;
+  showLogin();
+  document.getElementById('login_email').value = '';
+  document.getElementById('login_password').value = '';
+  showToast('Signed out', 'success');
+}
+
+/* ─────────────────────────────────────────────────────────
+   SUBMISSIONS — load / render / actions
+   ───────────────────────────────────────────────────────── */
+async function loadSubmissions(){
+  if(!sbClient) return;
+  const wrap = document.getElementById('submissionsList');
+  wrap.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted);"><span class="loader"></span> Loading submissions…</div>';
+
+  const { data, error } = await sbClient
+    .from('order_submissions')
+    .select(`
+      id, order_name, promo_code, status, needed_by, notes, internal_notes, created_at, updated_at, customer_id,
+      customer:order_customers ( id, contact_name, company_name, email, phone ),
+      garments:order_garments (
+        id, garment_type, brand_style, color, sizes, position,
+        locations:order_print_locations ( id, location, location_other, instructions, artwork_url, artwork_filename, artwork_size_bytes )
+      )
+    `)
+    .order('created_at', { ascending: false })
+    .limit(200);
+
+  if(error){
+    console.error('loadSubmissions error:', error);
+    wrap.innerHTML = `<div style="padding:20px;border:1px solid rgba(255,107,107,.3);border-radius:3px;color:var(--danger);font-family:'IBM Plex Mono',monospace;font-size:.78rem;">
+      Could not load submissions: ${error.message || 'Unknown error'}
+    </div>`;
+    return;
+  }
+
+  (data || []).forEach(s => {
+    if(s.garments) s.garments.sort((a,b) => (a.position||0) - (b.position||0));
+  });
+
+  _submissions = data || [];
+  renderSubmissionsList();
+}
+
+function renderSubmissionsList(){
+  const wrap = document.getElementById('submissionsList');
+  const searchEl = document.getElementById('submissionsSearch');
+  const q = (searchEl?.value || '').toLowerCase().trim();
+
+  let list = _submissions.slice();
+  if(_submissionFilter !== 'all'){
+    list = list.filter(s => s.status === _submissionFilter);
+  }
+  if(q){
+    list = list.filter(s => {
+      const cust = s.customer || {};
+      return (cust.contact_name||'').toLowerCase().includes(q)
+          || (cust.company_name||'').toLowerCase().includes(q)
+          || (cust.email||'').toLowerCase().includes(q)
+          || (s.order_name||'').toLowerCase().includes(q)
+          || (s.promo_code||'').toLowerCase().includes(q);
+    });
+  }
+
+  renderSubmissionsSummary();
+
+  if(list.length === 0){
+    wrap.innerHTML = `<div style="text-align:center;padding:40px 20px;border:1px dashed var(--border);border-radius:3px;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:.78rem;">
+      ${_submissions.length === 0 ? 'No submissions yet.' : 'No submissions match your filters.'}
+    </div>`;
+    return;
+  }
+
+  wrap.innerHTML = list.map(s => renderSubmissionCard(s)).join('');
+}
+
+function renderSubmissionsSummary(){
+  const counts = { all: _submissions.length, new:0, reviewing:0, quoted:0, approved:0, rejected:0 };
+  _submissions.forEach(s => { if(counts.hasOwnProperty(s.status)) counts[s.status]++; });
+  const totalPieces = _submissions.reduce((sum, s) => sum + submissionTotalPieces(s), 0);
+
+  const cards = [
+    ['Total',        counts.all,        'var(--text)'],
+    ['🆕 New',        counts.new,        'var(--flash)'],
+    ['👀 Reviewing',  counts.reviewing,  'var(--cyan)'],
+    ['📤 Quoted',     counts.quoted,     'var(--orange)'],
+    ['✓ Approved',   counts.approved,   'var(--green)'],
+    ['Total Pcs',    totalPieces,       'var(--flash)']
+  ];
+
+  document.getElementById('submissionsSummary').innerHTML = cards.map(([label,val,color]) => `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:9px 11px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;">${label}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:${color};line-height:1.05;margin-top:2px;">${val}</div>
+    </div>
+  `).join('');
+}
+
+function submissionTotalPieces(s){
+  if(!s.garments) return 0;
+  return s.garments.reduce((sum,g) => {
+    const sizes = g.sizes || {};
+    return sum + Object.values(sizes).reduce((a,b)=> a + (parseInt(b,10)||0), 0);
+  }, 0);
+}
+
+function renderSubmissionCard(s){
+  const cust = s.customer || {};
+  const meta = SUB_STATUS_META[s.status] || SUB_STATUS_META['new'];
+  const total = submissionTotalPieces(s);
+  const garmentCount = (s.garments || []).length;
+  const locationCount = (s.garments || []).reduce((a,g) => a + (g.locations?.length || 0), 0);
+  const isExpanded = _submissionExpanded === s.id;
+  const created = new Date(s.created_at);
+  const ageDays = Math.floor((Date.now() - created.getTime()) / 86400000);
+  const ageLabel = ageDays === 0 ? 'Today' : ageDays === 1 ? '1d ago' : ageDays + 'd ago';
+
+  return `
+    <div class="card" style="margin-bottom:8px;padding:0;overflow:hidden;">
+      <div style="padding:12px 14px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;" onclick="toggleSubmission('${s.id}')">
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+            <span style="background:${meta.bg};color:${meta.color};font-family:'IBM Plex Mono',monospace;font-size:.6rem;padding:2px 7px;border-radius:3px;letter-spacing:.08em;font-weight:600;white-space:nowrap;">${meta.label}</span>
+            <span style="font-family:'Bebas Neue',sans-serif;font-size:1.15rem;letter-spacing:.06em;color:var(--text);">${escapeHtml(s.order_name || '(no name)')}</span>
+            ${s.promo_code ? `<span style="font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--flash);background:var(--flash-dim);padding:2px 6px;border-radius:3px;letter-spacing:.1em;">${escapeHtml(s.promo_code)}</span>` : ''}
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            ${escapeHtml(cust.contact_name || '—')}${cust.company_name ? ' · ' + escapeHtml(cust.company_name) : ''} · ${escapeHtml(cust.email || '')}
+          </div>
+        </div>
+        <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px;">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;color:var(--flash);line-height:1;">${total}</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted);">pcs · ${garmentCount}g · ${locationCount}l · ${ageLabel}</div>
+        </div>
+      </div>
+
+      ${isExpanded ? renderSubmissionDetails(s) : ''}
+    </div>
+  `;
+}
+
+function renderSubmissionDetails(s){
+  const cust = s.customer || {};
+  const garments = s.garments || [];
+
+  return `
+    <div style="border-top:1px solid var(--border);background:var(--bg);padding:14px;">
+
+      <div class="submission-detail-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div>
+          <div class="sl" style="margin-bottom:8px;">CUSTOMER</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:.75rem;line-height:1.6;">
+            <div><span style="color:var(--muted);">Name:</span> ${escapeHtml(cust.contact_name || '—')}</div>
+            ${cust.company_name ? `<div><span style="color:var(--muted);">Company:</span> ${escapeHtml(cust.company_name)}</div>` : ''}
+            <div><span style="color:var(--muted);">Email:</span> <a href="mailto:${escapeHtml(cust.email||'')}">${escapeHtml(cust.email||'—')}</a></div>
+            ${cust.phone ? `<div><span style="color:var(--muted);">Phone:</span> <a href="tel:${escapeHtml(cust.phone)}">${escapeHtml(cust.phone)}</a></div>` : ''}
+          </div>
+        </div>
+        <div>
+          <div class="sl" style="margin-bottom:8px;">ORDER</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:.75rem;line-height:1.6;">
+            <div><span style="color:var(--muted);">Submitted:</span> ${new Date(s.created_at).toLocaleString()}</div>
+            ${s.needed_by ? `<div><span style="color:var(--muted);">Needed by:</span> ${s.needed_by}</div>` : ''}
+            ${s.promo_code ? `<div><span style="color:var(--muted);">Promo:</span> <span style="color:var(--flash);">${escapeHtml(s.promo_code)}</span></div>` : ''}
+            <div><span style="color:var(--muted);">Ref ID:</span> ${s.id.split('-')[0].toUpperCase()}</div>
+          </div>
+        </div>
+      </div>
+
+      ${s.notes ? `
+        <div style="margin-bottom:14px;">
+          <div class="sl" style="margin-bottom:6px;">CUSTOMER NOTES</div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:10px;font-family:'IBM Plex Mono',monospace;font-size:.78rem;line-height:1.5;white-space:pre-wrap;">${escapeHtml(s.notes)}</div>
+        </div>
+      ` : ''}
+
+      <div class="sl" style="margin-bottom:8px;">GARMENTS (${garments.length})</div>
+      ${garments.length === 0
+        ? '<div style="color:var(--muted);font-family:\'IBM Plex Mono\',monospace;font-size:.75rem;padding:10px;">No garments on this submission.</div>'
+        : garments.map((g,i) => renderGarmentBlock(g, i+1)).join('')
+      }
+
+      <div class="sl" style="margin-top:14px;margin-bottom:8px;">SHOP-SIDE</div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:12px;">
+        <label>Internal Notes (customer never sees these)</label>
+        <textarea id="intnotes_${s.id}" rows="2" style="margin-bottom:10px;">${escapeHtml(s.internal_notes || '')}</textarea>
+
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-right:4px;">Status:</span>
+          ${['new','reviewing','quoted','approved','rejected'].map(st => `
+            <button class="btn-ghost" onclick="setSubmissionStatus('${s.id}','${st}')"
+              style="${s.status===st?`background:${SUB_STATUS_META[st].bg};border-color:${SUB_STATUS_META[st].color};color:${SUB_STATUS_META[st].color};`:''}">${SUB_STATUS_META[st].label}</button>
+          `).join('')}
+          <button class="btn-primary" onclick="saveSubmissionNotes('${s.id}')" style="margin-left:auto;font-size:.78rem;padding:.45rem 1rem;">SAVE NOTES</button>
+        </div>
+      </div>
+
+    </div>
+  `;
+}
+
+function renderGarmentBlock(g, num){
+  const sizes = g.sizes || {};
+  const total = Object.values(sizes).reduce((a,b)=> a + (parseInt(b,10)||0), 0);
+  const sizeEntries = Object.entries(sizes).filter(([_,v]) => parseInt(v,10) > 0);
+
+  return `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:11px;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <span style="background:var(--flash);color:#fff;font-family:'Bebas Neue',sans-serif;font-size:.85rem;padding:1px 7px;border-radius:3px;letter-spacing:.06em;">${num}</span>
+        <span style="font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:.06em;">${escapeHtml(g.garment_type || '(no type)')}</span>
+        ${g.brand_style ? `<span style="font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--muted);">${escapeHtml(g.brand_style)}</span>` : ''}
+        ${g.color ? `<span style="font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--muted);">· ${escapeHtml(g.color)}</span>` : ''}
+        <span style="margin-left:auto;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--flash);">${total} <span style="font-size:.6rem;color:var(--muted);font-family:'IBM Plex Mono',monospace;">pcs</span></span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+        ${sizeEntries.length === 0
+          ? '<span style="font-family:\'IBM Plex Mono\',monospace;font-size:.7rem;color:var(--muted);">No sizes specified</span>'
+          : sizeEntries.map(([sz,qty]) => `
+              <span style="background:var(--flash-dim);border:1px solid var(--flash-30);border-radius:3px;padding:3px 8px;font-family:'IBM Plex Mono',monospace;font-size:.72rem;">
+                <span style="color:var(--muted);">${sz}</span> <span style="color:var(--text);font-weight:600;">${qty}</span>
+              </span>
+            `).join('')
+        }
+      </div>
+
+      ${(g.locations && g.locations.length > 0) ? `
+        <div style="border-top:1px dashed var(--border);padding-top:9px;">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Print Locations (${g.locations.length})</div>
+          ${g.locations.map(l => renderLocationBlock(l)).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderLocationBlock(l){
+  const locLabel = l.location === 'other'
+    ? (l.location_other ? 'Other: ' + escapeHtml(l.location_other) : 'Other')
+    : (SUB_LOCATION_LABELS[l.location] || l.location || '—');
+
+  return `
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:9px;margin-bottom:6px;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+        <span style="background:var(--flash-dim);color:var(--flash);font-family:'IBM Plex Mono',monospace;font-size:.6rem;padding:2px 7px;border-radius:3px;letter-spacing:.08em;font-weight:600;">${escapeHtml(locLabel)}</span>
+        ${l.artwork_filename
+          ? `<button class="btn-ghost" onclick="downloadArtwork('${escapeHtml(l.artwork_url||'')}','${escapeHtml(l.artwork_filename)}')" style="font-size:.65rem;">⬇ ${escapeHtml(l.artwork_filename)}${l.artwork_size_bytes ? ` <span style="color:var(--muted);">(${formatBytes(l.artwork_size_bytes)})</span>`:''}</button>`
+          : `<span style="font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted);">No artwork uploaded</span>`
+        }
+      </div>
+      ${l.instructions ? `
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--text);line-height:1.5;white-space:pre-wrap;padding:4px 0 0 0;">${escapeHtml(l.instructions)}</div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function toggleSubmission(id){
+  _submissionExpanded = (_submissionExpanded === id) ? null : id;
+  renderSubmissionsList();
+}
+
+function setSubmissionFilter(f){
+  _submissionFilter = f;
+  ['all','new','reviewing','quoted','approved','rejected'].forEach(k => {
+    const el = document.getElementById('subf-' + k);
+    if(el) el.classList.toggle('active', k === f);
+  });
+  renderSubmissionsList();
+}
+
+async function setSubmissionStatus(id, status){
+  if(!sbClient) return;
+  const { error } = await sbClient.from('order_submissions').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+  if(error){ showToast('Status update failed: ' + error.message, 'error'); return; }
+  const row = _submissions.find(s => s.id === id);
+  if(row) row.status = status;
+  showToast('Status set to ' + status, 'success');
+  renderSubmissionsList();
+}
+
+async function saveSubmissionNotes(id){
+  if(!sbClient) return;
+  const ta = document.getElementById('intnotes_' + id);
+  const notes = ta ? ta.value : '';
+  const { error } = await sbClient.from('order_submissions').update({ internal_notes: notes, updated_at: new Date().toISOString() }).eq('id', id);
+  if(error){ showToast('Save failed: ' + error.message, 'error'); return; }
+  const row = _submissions.find(s => s.id === id);
+  if(row) row.internal_notes = notes;
+  showToast('Internal notes saved', 'success');
+}
+
+async function downloadArtwork(path, filename){
+  if(!sbClient || !path){ showToast('Missing artwork path', 'error'); return; }
+  try{
+    const { data, error } = await sbClient.storage.from('order-artwork').createSignedUrl(path, 600);
+    if(error) throw error;
+    const a = document.createElement('a');
+    a.href = data.signedUrl;
+    a.download = filename || 'artwork';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 200);
+  }catch(err){
+    console.error('downloadArtwork error', err);
+    showToast('Could not open artwork: ' + (err.message || 'Unknown'), 'error');
+  }
+}
+
+/* ─────────────────────────────────────────────────────────
+   UTILITIES
+   ───────────────────────────────────────────────────────── */
+function escapeHtml(s){
+  if(s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function formatBytes(n){
+  if(!n) return '';
+  if(n < 1024) return n + ' B';
+  if(n < 1024*1024) return (n/1024).toFixed(1) + ' KB';
+  return (n/1024/1024).toFixed(2) + ' MB';
+}
+function showToast(msg, type='success'){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ─────────────────────────────────────────────────────────
+   BOOT + AUTO-REFRESH
+   ───────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', initSupabase);
+
+// Refresh every 60s when logged in
+setInterval(() => {
+  if(currentAdmin && !document.getElementById('appScreen').classList.contains('hidden')){
+    loadSubmissions();
+  }
+}, 60000);
+
+// Allow Enter key submit on login
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && !document.getElementById('loginScreen').classList.contains('hidden')){
+    doAdminLogin();
+  }
+});
+</script>
+</body>
+</html>
